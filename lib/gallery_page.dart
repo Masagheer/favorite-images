@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as path;
 
 class MyGalleryPage extends StatefulWidget {
   const MyGalleryPage({super.key});
@@ -13,13 +15,43 @@ class MyGalleryPage extends StatefulWidget {
 
 class _MyGalleryPageState extends State<MyGalleryPage> {
   final ImagePicker _picker = ImagePicker();
-  List<XFile> _images = []; // Store picked images
+  List<String> _imagePaths = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadImages();
+  }
+
+  // Copy image to permanent storage and return new path
+  Future<String> _saveImagePermanently(XFile pickedImage) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final fileName = path.basename(pickedImage.path);
+    final savedImage = await File(pickedImage.path).copy('${directory.path}/$fileName');
+    return savedImage.path;
+  }
+
+  // Load previously saved images
+  Future<void> _loadImages() async {
+    final directory = await getApplicationDocumentsDirectory();
+    final List<FileSystemEntity> files = directory
+        .listSync()
+        .where((file) => file.path.toLowerCase().endsWith('.jpg') || 
+                         file.path.toLowerCase().endsWith('.png') ||
+                         file.path.toLowerCase().endsWith('.jpeg'))
+        .toList();
+    
+    setState(() {
+      _imagePaths = files.map((file) => file.path).toList();
+    });
+  }
 
   Future<void> _pickFromCamera() async {
     final XFile? photo = await _picker.pickImage(source: ImageSource.camera);
     if (photo != null) {
+      final permanentPath = await _saveImagePermanently(photo);
       setState(() {
-        _images.insert(0, photo); // Add to beginning (newest first)
+        _imagePaths.insert(0, permanentPath);
       });
     }
   }
@@ -27,9 +59,12 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
   Future<void> _pickFromGallery() async {
     final List<XFile>? images = await _picker.pickMultiImage();
     if (images != null && images.isNotEmpty) {
-      setState(() {
-        _images.insertAll(0, images); // Add multiple images
-      });
+      for (var image in images) {
+        final permanentPath = await _saveImagePermanently(image);
+        setState(() {
+          _imagePaths.insert(0, permanentPath);
+        });
+      }
     }
   }
 
@@ -107,7 +142,7 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
                 ),
                 const Spacer(),
                 Text(
-                  '${_images.length} photos',
+                  '${_imagePaths.length} photos',
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     color: Colors.grey[600],
@@ -119,7 +154,7 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
           const SizedBox(height: 12),
           // GridView for images
           Expanded(
-            child: _images.isEmpty
+            child: _imagePaths.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -151,7 +186,7 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
                   )
                 : GridView.builder(
                     padding: const EdgeInsets.all(8),
-                    itemCount: _images.length,
+                    itemCount: _imagePaths.length,
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       crossAxisSpacing: 12,
@@ -159,13 +194,13 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
                       childAspectRatio: 0.8, // Square images
                     ),
                     itemBuilder: (context, index) {
-                      final image = _images[index];
+                      final image = _imagePaths[index];
                       return GestureDetector(
                         onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => FullScreenImage(imagePath: image.path),
+                              builder: (context) => FullScreenImage(imagePath: _imagePaths[index]),
                             ),
                           );
                         },
@@ -174,7 +209,7 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
                           child: Stack(
                             children: [
                               Image.file(
-                                File(image.path),
+                                File(_imagePaths[index]),
                                 fit: BoxFit.cover,
                                 width: double.infinity,
                                 height: double.infinity,
