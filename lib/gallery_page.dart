@@ -134,7 +134,7 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
             child: Row(
               children: [
                 Text(
-                  "Last 3 Months",
+                  "Start Saving Now",
                   style: GoogleFonts.playfairDisplay(
                     color: const Color.fromARGB(255, 2, 2, 2),
                     fontSize: 20,
