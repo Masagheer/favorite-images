@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'Gallery_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -107,10 +108,10 @@ class _MyHomePageState extends State<MyHomePage> {
               SizedBox(height: 30),
               ElevatedButton(
                 onPressed: () {
-                  // Navigator.push(
-                  //   context, 
-                  //   MaterialPageRoute(builder: (context) =>  MovieListPage()),
-                  // );
+                  Navigator.push(
+                    context, 
+                    MaterialPageRoute(builder: (context) =>  MyGalleryPage()),
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   padding: EdgeInsets.symmetric(vertical: 20.0, horizontal: 60.0),
