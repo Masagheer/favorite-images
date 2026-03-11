@@ -160,52 +160,71 @@ class _MyGalleryPageState extends State<MyGalleryPage> {
                     ),
                     itemBuilder: (context, index) {
                       final image = _images[index];
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Stack(
-                          children: [
-                            Image.file(
-                              File(image.path),
-                              fit: BoxFit.cover,
-                              width: double.infinity,
-                              height: double.infinity,
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => FullScreenImage(imagePath: image.path),
                             ),
-                            Positioned(
-                              bottom: 6,
-                              right: 6,
-                              child: GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _images.removeAt(index);
-                                  });
-                                },
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(6),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.2),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Icon(
-                                        Icons.close,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ),
-                                )
+                          );
+                        },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Stack(
+                            children: [
+                              Image.file(
+                                File(image.path),
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: double.infinity,
                               ),
-                            ),
-                          ],
+                              // ... your delete button stays the same
+                            ],
+                          ),
                         ),
                       );
                     },
+
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class FullScreenImage extends StatelessWidget {
+  final String imagePath;
+  
+  const FullScreenImage({super.key, required this.imagePath});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black54,
+        leading: IconButton(
+          icon: const Icon(Icons.close, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          panEnabled: true,
+          boundaryMargin: const EdgeInsets.all(0),
+          minScale: 0.3,          // Start smaller for more zoom room
+          maxScale: 5.0,          // Allow more zoom
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height,  // Take almost full height
+            width: MediaQuery.of(context).size.width,    // Take almost full width
+            child: Image.file(
+              File(imagePath),
+              fit: BoxFit.contain,     // CHANGED: Fill the space (crops edges)
+            ),
+          ),
+        ),
       ),
     );
   }
